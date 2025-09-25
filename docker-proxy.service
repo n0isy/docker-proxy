@@ -1,0 +1,27 @@
+[Unit]
+Description=Docker Image Proxy Server
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=root
+Group=docker
+WorkingDirectory=/opt/docker-proxy
+EnvironmentFile=/opt/docker-proxy/.env
+Environment="PATH=/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONUNBUFFERED=1"
+
+ExecStart=/opt/docker-proxy/venv/bin/gunicorn -w ${WORKERS:-4} -b ${HOST:-0.0.0.0}:${PORT:-5000} --timeout ${DOWNLOAD_TIMEOUT:-600} --access-logfile /var/log/docker-proxy/access.log --error-logfile /var/log/docker-proxy/error.log docker_proxy:app
+
+Restart=on-failure
+RestartSec=10
+
+LimitNOFILE=65536
+LimitNPROC=4096
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
